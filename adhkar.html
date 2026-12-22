@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Adhkar &amp; Duas</title><style>
+body{margin:0;padding:16px;font:17px system-ui,sans-serif;background:#fbf6e9;color:#1d2a3a}
+h2{color:#085c3b;text-align:center}input,button{font:inherit;width:100%;box-sizing:border-box;padding:13px;margin:5px 0;border:2px solid #d4a843;border-radius:16px;background:#fff;color:#085c3b}
+article{background:#fff;border:2px solid #d4a843;border-radius:18px;padding:14px;margin:12px 0}.ar{font-size:26px;line-height:2;text-align:right}.tr{font-style:italic;color:#5b7567}
+@font-face{font-family:"QH";src:url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2"),url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf") format("truetype");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}body{font-family:"QH",system-ui,sans-serif}.ar{font-family:"QH",serif;font-size:32px;color:#1a1a1a;direction:rtl}
+</style></head><body><h2>🌙 Adhkar &amp; Duas</h2><div id="a" aria-live="polite">Loading…</div><p><small>Hisnul Muslim, from hisnmuslim.com</small></p><script>
+const A=document.getElementById('a'),au=new Audio(),base='https://www.hisnmuslim.com/api/';let list=[],find='';
+const safe=u=>(u||'').replace(/^http:/,'https:');
+const get=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return JSON.parse((await r.text()).replace(/^\uFEFF/,''))};
+const el=(tag,text,cls,parent=A)=>{const x=document.createElement(tag);x.textContent=cls==='ar'?(text||'').replace(/\u0652/g,'\u06E1'):text||'';if(cls)x.className=cls;parent.append(x);return x};
+const fail=again=>{A.replaceChildren();el('p','Could not load. Check your internet.');el('button','Try again').onclick=again};
+function sound(b,url){b.onclick=()=>{if(au.src===url&&!au.paused){au.pause();b.textContent='🔊 Listen';return}A.querySelectorAll('[data-s]').forEach(x=>x.textContent='🔊 Listen');au.src=url;b.textContent='⏸ Stop';au.onended=()=>b.textContent='🔊 Listen';au.play().catch(()=>b.textContent='Sound not available. Tap to retry')}}
+function home(){au.pause();A.replaceChildren();const i=el('input');i.placeholder='Search: morning, sleep, travel…';i.value=find;const box=el('div');const draw=()=>{find=i.value;box.replaceChildren();list.filter(c=>c.title.toLowerCase().includes(find.toLowerCase())).forEach(c=>el('button',c.title,'',box).onclick=()=>open_(c))};i.oninput=draw;draw()}
+async function open_(c){A.replaceChildren();el('p','Loading…');scrollTo(0,0);try{const items=c.items||Object.values(await get(safe(c.url)))[0];A.replaceChildren();el('button','‹ All topics').onclick=home;el('h2',c.title);
+items.forEach(d=>{const x=el('article');el('p',d.ARABIC_TEXT||d.Text,'ar',x).dir='rtl';el('p',d.LANGUAGE_ARABIC_TRANSLATED_TEXT,'tr',x);el('p',d.TRANSLATED_TEXT,'',x);
+let n=+d.REPEAT||1;if(n>1){const k=el('button','Count: '+n+' left','',x);k.onclick=()=>{n=n?n-1:+d.REPEAT;k.textContent=n?'Count: '+n+' left':'✅ Done. Tap to restart'}}
+if(d.AUDIO){const b=el('button','🔊 Listen','',x);b.dataset.s=1;sound(b,safe(d.AUDIO))}})}catch(e){fail(()=>open_(c));el('button','‹ All topics').onclick=home}}
+async function load(){try{const main=Object.values(await get(base+'en/husn_en.json').catch(()=>get(base+'husn_en.json')))[0].map(c=>({title:c.TITLE,url:c.TEXT}));
+let extra=[];try{extra=await get('adhkar-extra.json')}catch(e){}list=[...extra,...main];home()}catch(e){fail(load)}}
+load();
+</script></body></html>
