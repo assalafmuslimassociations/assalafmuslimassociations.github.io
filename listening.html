@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Listen and choose: all surahs</title><style>
+body{margin:0;padding:16px;font:17px system-ui,sans-serif;background:#fbf6e9;color:#1d2a3a}
+.hero{background:#085c3b;color:#f4d58d;border:3px solid #d4a843;border-radius:90px 90px 18px 18px;text-align:center;padding:18px}
+button,select{font:inherit;width:100%;padding:14px;margin:6px 0;border:2px solid #d4a843;border-radius:16px;background:#fff;color:#085c3b}
+.ar{font-size:25px;line-height:2}.ok{background:#cdeedb}.no{background:#fbdcdc}p{text-align:center;font-weight:700}
+</style></head><body><div class="hero">🌙<h2>Listen and choose</h2></div>
+<select id="s" aria-label="Surah"><option value="0">🔀 Random from all 114 surahs</option></select><p id="m" role="status"></p><div id="a"></div><script>
+const $=i=>document.getElementById(i),cache={},au=new Audio();let names=[],queue=[],score=0,total=0,run=0;
+const mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const get=async u=>{const r=await fetch('https://api.alquran.cloud/v1/'+u);if(!r.ok)throw 0;return(await r.json()).data};
+const surah=async n=>cache[n]||(cache[n]=(await get('surah/'+n+'/quran-uthmani')).ayahs.map((x,i)=>{let t=x.text.replace('\ufeff','').trim();if(i==0&&n!=1&&n!=9)t=t.split(' ').slice(4).join(' ');return{t,id:x.number,i:i+1}}));
+const button=(text,fn,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls||'';b.onclick=()=>fn(b);$('a').append(b);return b};
+const play=()=>au.play().catch(()=>$('m').textContent='Tap “Play” to hear the verse.');
+async function next(){const me=++run,pick=+$('s').value,n=pick||1+Math.floor(Math.random()*114);au.pause();$('a').replaceChildren();$('m').textContent='Loading…';
+try{const v=await surah(n);if(me!=run)return;
+if(pick&&!queue.length){if(total){$('m').textContent='MashaAllah! Surah finished: '+score+' out of '+total;score=total=0;return button('Play again',next)}queue=mix(v)}
+const q=pick?queue.pop():v[Math.floor(Math.random()*v.length)];
+const wrong=mix([...new Set(v.map(x=>x.t))].filter(t=>t!=q.t)).slice(0,2);
+au.src='https://cdn.islamic.network/quran/audio/128/ar.alafasy/'+q.id+'.mp3';
+$('m').textContent='Score '+score+' out of '+total+'. Which verse did you hear?';button('🔊 Play',play);
+let done;mix([q.t,...wrong]).forEach(t=>button(t,b=>{if(done)return;done=1;total++;const good=t==q.t;if(good)score++;b.className='ar '+(good?'ok':'no');
+if(!good)[...$('a').children].find(x=>x.textContent==q.t).classList.add('ok');
+$('m').textContent=(good?'MashaAllah! Correct 🌟 ':'Good try, keep learning. ')+(names[n-1]||'Surah '+n)+', verse '+q.i;button('Next ›',next)},'ar'));play()}
+catch(e){if(me!=run)return;$('m').textContent='Could not load. Check your internet.';button('Try again',next)}}
+$('s').onchange=()=>{queue=[];score=total=0;next()};
+get('surah').then(d=>{names=d.map(x=>x.englishName);d.forEach(x=>$('s').add(new Option(x.number+'. '+x.englishName,x.number)))}).catch(()=>{});
+next();
+</script></body></html>
