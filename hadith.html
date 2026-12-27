@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hadith Collection</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#f0fdf4;color:#064e3b}header{position:sticky;top:0;background:#064e3b;padding:10px;display:grid;gap:8px}
+select,input,button{font:inherit;padding:10px;border-radius:10px;border:1px solid #a7f3d0;background:#fff;color:#064e3b;min-width:0}.r{display:flex;gap:8px}.r>*{flex:1}
+article{background:#fff;margin:12px;padding:16px;border-radius:14px;line-height:1.6}.ar{direction:rtl;font-size:1.35em;line-height:2.1}small{display:block;font-weight:700;color:#047857}#msg{margin:12px}</style></head><body>
+<header><select id="book"></select><select id="sec"></select><input id="q" type="search" placeholder="Search words or hadith number"><div class="r"><button id="prev">‹ Previous</button><button id="rand">Random</button><button id="next">Next ›</button></div></header>
+<div id="msg"></div><main id="list"></main>
+<script>
+const BOOKS={bukhari:'Sahih al-Bukhari',muslim:'Sahih Muslim',abudawud:'Sunan Abu Dawud',tirmidhi:"Jami' at-Tirmidhi",nasai:"Sunan an-Nasa'i",ibnmajah:'Sunan Ibn Majah',malik:'Muwatta Malik',nawawi:'Forty Hadith of an-Nawawi',qudsi:'Forty Hadith Qudsi',dehlawi:'Forty Hadith of Shah Waliullah'};
+const BASE=['https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/','https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/'];
+const $=i=>document.getElementById(i),N=20;let all=[],ar={},shown=[],page=0,token=0;
+async function get(name){
+  let store;try{store=await caches.open('hadith-v1')}catch(e){}
+  for(const b of BASE)for(const x of ['.min.json','.json']){
+    try{const url=b+name+x;let r=store&&await store.match(url);
+      if(!r){r=await fetch(url);if(!r.ok)continue;if(store)store.put(url,r.clone()).catch(()=>{})}
+      return await r.json()}catch(e){}
+  }
+  throw new Error('load');
+}
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function draw(){
+  const list=$('list');list.textContent='';
+  for(const h of shown.slice(page*N,(page+1)*N)){
+    const a=document.createElement('article');
+    a.append(el('small',BOOKS[$('book').value]+' · No. '+h.hadithnumber));
+    if(ar[h.hadithnumber])a.append(el('p',ar[h.hadithnumber],'ar'));
+    a.append(el('p',h.text));
+    if(h.grades&&h.grades.length)a.append(el('small','Grading: '+h.grades.map(g=>g.grade+' ('+g.name+')').join(', ')));
+    list.append(a);
+  }
+  $('msg').textContent=shown.length?shown.length+' hadith · page '+(page+1)+' of '+Math.ceil(shown.length/N):'Nothing found.';
+  scrollTo(0,0);
+}
+function filter(){
+  const q=$('q').value.trim().toLowerCase(),s=$('sec').value;page=0;
+  shown=all.filter(h=>(!s||String(h.reference&&h.reference.book)===s)&&(!q||(/^\d+$/.test(q)?String(h.hadithnumber)===q:(h.text+' '+(ar[h.hadithnumber]||'')).toLowerCase().includes(q))));
+  draw();
+}
+async function load(){
+  const k=$('book').value,mine=++token;all=[];shown=[];$('list').textContent='';$('sec').textContent='';$('msg').textContent='Loading '+BOOKS[k]+'…';
+  try{
+    const [en,a]=await Promise.all([get('eng-'+k),get('ara-'+k).catch(()=>({hadiths:[]}))]);
+    if(mine!==token)return;
+    ar={};a.hadiths.forEach(h=>ar[h.hadithnumber]=h.text);
+    all=en.hadiths.filter(h=>h.text);
+    $('sec').add(new Option('All chapters',''));
+    for(const [n,t] of Object.entries(en.metadata.sections||{}))if(t)$('sec').add(new Option(n+'. '+t,n));
+    filter();
+  }catch(e){if(mine===token)$('msg').textContent='Could not load. Check your internet, then choose the book again.'}
+}
+for(const k in BOOKS)$('book').add(new Option(BOOKS[k],k));
+$('book').value='nawawi';$('book').onchange=()=>{$('q').value='';load()};$('sec').onchange=filter;
+let t;$('q').oninput=()=>{clearTimeout(t);t=setTimeout(filter,400)};
+$('prev').onclick=()=>{if(page>0){page--;draw()}};$('next').onclick=()=>{if((page+1)*N<shown.length){page++;draw()}};
+$('rand').onclick=()=>{if(!all.length)return;shown=[all[Math.floor(Math.random()*all.length)]];page=0;draw()};
+load();
+</script></body></html>
