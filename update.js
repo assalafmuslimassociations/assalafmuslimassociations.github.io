@@ -1,5 +1,5 @@
 /* Keep true ONLY if the new APK is in the download folder */
-(()=>{const FORCE_UPDATE=true,MIN_BUILD=1,GRACE_DAYS=5,C=window.Capacitor;
+(()=>{const FORCE_UPDATE=true,MIN_BUILD=5,GRACE_DAYS=5,C=window.Capacitor;
   if(!FORCE_UPDATE||!C?.isNativePlatform?.())return;
   const lock=()=>{let first=Date.now();
     try{first=+localStorage.getItem('ama_update_'+MIN_BUILD)||first;localStorage.setItem('ama_update_'+MIN_BUILD,first)}catch(e){}
@@ -8,7 +8,15 @@
     if(left>0){const b=document.createElement('button');b.type='button';b.textContent='Later';b.style.cssText='display:block;margin:12px auto 0;padding:10px 18px;font-weight:700';b.onclick=()=>d.remove();d.append(b)}
     else{d.addEventListener('cancel',e=>e.preventDefault());d.addEventListener('close',()=>d.showModal())}
     document.body.append(d);d.showModal()};
+  /* the new APK labels itself AMA-APP/5 */
+  const tag=+(navigator.userAgent.match(/AMA-APP\/(\d+)/)||[])[1];
+  if(tag>=MIN_BUILD)return;
   const A=C.Plugins?.App;
-  if(!C.Plugins?.FirebaseMessaging||!A)return lock();
-  A.getInfo().then(v=>{if(+v.build<MIN_BUILD)lock()}).catch(()=>{});
+  if(!A)return lock();
+  A.getInfo().then(v=>{
+    /* new enough if versionCode OR versionName is 5 or higher */
+    if(+v.build>=MIN_BUILD||parseInt(v.version,10)>=MIN_BUILD)return;
+    lock();
+    document.querySelector('dialog:last-of-type')?.insertAdjacentHTML('beforeend','<small style="display:block;margin-top:10px;opacity:.6">Your version: '+String(v.version).replace(/[<>&]/g,'')+' ('+(+v.build)+')</small>');
+  }).catch(()=>{});
 })();
