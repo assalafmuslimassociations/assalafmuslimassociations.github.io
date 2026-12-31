@@ -115,11 +115,53 @@
     };
     listen();
   }
+  /* short verses with a complete meaning, for a WhatsApp status or profile picture */
+  const SHORT=['94:5','2:152','13:28','93:5','3:139','55:60','16:128','7:199','51:55','2:45'];
+  const image=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+  const svgSrc=u=>u.slice(5,-2); /* strips url("...") */
+  async function draw(d,w,h){
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
+    g.fillStyle='#fbfaf7';g.fillRect(0,0,w,h);
+    g.drawImage(await image(svgSrc(url(WASH))),0,(h-w)/2,w,w);
+    const lace=await image(svgSrc(url(LACE)));
+    for(const [x,y,fx,fy] of [[0,0,1,1],[w,0,-1,1],[0,h,1,-1],[w,h,-1,-1]]){g.save();g.translate(x,y);g.scale(fx,fy);g.drawImage(lace,0,0,260,260);g.restore()}
+    const wrap=(text,font,width)=>{g.font=font;const out=[''];for(const t of text.split(' ')){const n=(out.at(-1)+' '+t).trim();if(g.measureText(n).width>width&&out.at(-1))out.push(t);else out[out.length-1]=n}return out};
+    /* shrink until everything fits inside the middle circle, which is what a profile picture keeps */
+    let k=1,parts,total;
+    do{parts=[[d.ar,'64px serif',112,'#0b3d2e','rtl'],[d.en,'42px Georgia,serif',60,'#24202e','ltr'],[d.from,'bold 32px Georgia,serif',46,'#8a6d1d','ltr']]
+        .map(([t,f,lh,c,dir])=>{f=f.replace(/\d+(?=px)/,n=>Math.round(n*k));return{f,c,dir,lh:lh*k,lines:wrap(t,f,w*.68)}});
+      total=parts.reduce((a,p)=>a+p.lines.length*p.lh+30,0);k-=.05}while(total>w*.66&&k>.4);
+    let y=(h-total)/2+30;
+    try{g.drawImage(await image(LOGO),w/2-55,y-145,110,110)}catch(e){}
+    g.textAlign='center';g.textBaseline='top';
+    for(const p of parts){g.font=p.f;g.fillStyle=p.c;g.direction=p.dir;for(const l of p.lines){g.fillText(l,w/2,y);y+=p.lh}y+=30}
+    return cv;
+  }
+  function studio(){
+    let i=day%SHORT.length,h=1920,cv,turn=0;
+    const v=el('div','','position:fixed;inset:0;z-index:99990;background:#fff;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 16px 40px;text-align:center;color:#1f2937');
+    const view=el('img','','display:block;max-width:100%;max-height:55vh;margin:10px auto');view.alt='Verse picture';
+    const note=el('p','','font-size:13px;margin-top:8px');
+    const make=async()=>{const t=++turn;cv=null;note.textContent='Making your picture…';
+      try{const a=await one(SHORT[i]);
+        const c=await draw({ar:a[0].text,en:a[1].text,from:'Quran '+SHORT[i]+' ('+a[0].surah.englishName+')'},1080,h);
+        if(t!==turn)return;cv=c;view.src=c.toDataURL('image/png');note.textContent='You can also take a screenshot of the picture.'}
+      catch(e){note.textContent='Connect to the internet, then try another verse.'}};
+    const save=()=>cv&&cv.toBlob(async blob=>{const file=new File([blob],'ama-verse.png',{type:'image/png'});
+      try{if(navigator.canShare?.({files:[file]}))return await navigator.share({files:[file]})}catch(e){return}
+      const a=el('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+      note.textContent='Check Downloads. If it is not there, take a screenshot of the picture.'});
+    v.append(btn('Close',()=>v.remove()),view,note,
+      btn('Status size',()=>{h=1920;make()}),btn('Profile picture size',()=>{h=1080;make()}),
+      btn('Another verse',()=>{i=(i+1)%SHORT.length;make()}),btn('Share or save',save));
+    document.body.append(v);make();
+  }
   const timer=setInterval(()=>{
     const q=document.querySelector('#home .q');if(!q)return;clearInterval(timer);
     const box=el('section','','width:100%;margin:12px 0');box.id='ama-daily';
     box.append(card('Verses of the day',()=>passage(),'passage2'));
     q.before(box);
+    box.after(btn('Make a status or profile picture',studio));
     choose(box);
   },500);
 })();
