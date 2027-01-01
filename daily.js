@@ -36,7 +36,17 @@
     [53,39,39,'Your effort matters.'],
     [73,8,8,'Devote yourself to your Lord.'],
     [87,14,15,'Success comes through purity and prayer.'],
-    [93,9,10,'Be gentle to the orphan and the one who asks.']
+    [93,9,10,'Be gentle to the orphan and the one who asks.'],
+    [3,134,134,'Give, control anger and forgive.'],
+    [17,24,24,'Be humble and merciful to your parents.'],
+    [20,114,114,'Always ask for more knowledge.'],
+    [25,63,63,'Walk humbly and answer with peace.'],
+    [41,34,34,'Answer bad treatment with goodness.'],
+    [67,2,2,'Life is a test of who does best.'],
+    [9,119,119,'Keep the company of the truthful.'],
+    [59,18,18,'Prepare today for tomorrow.'],
+    [17,36,36,'Do not follow what you do not know.'],
+    [16,90,90,'Be just, do good and care for relatives.']
   ];
   /* the explanation is quoted from Tafsir al-Jalalayn, never written by this app */
   const tafsir=(s,n)=>get('https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/en-al-jalalayn/'+s+'/'+n+'.json')
@@ -54,13 +64,13 @@
   /* the Madinah mushaf lettering (KFGQPC Hafs font); the phone's own Arabic font is used if it cannot load */
   const hafs=window.FontFace?new FontFace('AmaHafs','url(https://cdn.jsdelivr.net/npm/kfgqpc-uthmanic-script-hafs-regular@1.0.0/arabic.otf)')
     .load().then(f=>{document.fonts.add(f);return true},()=>false):Promise.resolve(false);
-  const arabic=d=>{const x=el('p',d.ar,'font-size:21px;line-height:2;margin-top:8px;color:#0b3d2e');x.dir='rtl';x.lang='ar';x.translate=false;
+  const arabic=d=>{const x=el('p',d.ar,'font-size:20px;line-height:1.8;margin-top:4px;color:#0b3d2e');x.dir='rtl';x.lang='ar';x.translate=false;
     /* this font writes sukun and the silent-letter circle with different codes, and draws the verse ring around the number itself */
-    hafs.then(ok=>{if(!ok)return;x.style.fontFamily='AmaHafs';x.style.fontSize='27px';
+    hafs.then(ok=>{if(!ok)return;x.style.fontFamily='AmaHafs';x.style.fontSize='24px';
       x.textContent=d.ar.replace(/\u0652/g,'\u06e1').replace(/\u06df/g,'\u0652').replace(/\u06dd/g,'')});
     return x};
-  const english=d=>el('p',d.en,'font-size:14px;line-height:1.6;margin-top:6px');
-  const source=d=>el('small',d.from,'display:block;margin-top:8px;color:#8a6d1d;font-weight:700');
+  const english=d=>el('p',d.en,'font-size:14px;line-height:1.45;margin-top:4px');
+  const source=d=>el('small',d.from,'display:block;margin-top:4px;color:#8a6d1d;font-weight:700');
   const btn=(text,fn)=>{const b=el('button',text,'display:block;margin:10px auto 0;min-height:44px;padding:8px 18px;border:0;border-radius:10px;background:#0b3d2e;color:#fff;font-weight:700;font-size:13px');b.type='button';b.onclick=fn;return b};
   /* watercolour wash and lace corners, drawn here so no picture file is needed */
   const url=svg=>'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
@@ -77,8 +87,8 @@
     +ring(27,"stroke-width='3' stroke-dasharray='.1 6' stroke-linecap='round'")+ring(23,'')+ring(20,"stroke-dasharray='2 2'")+petals+ring(6,'')+ring(2,'')
     +spray+"<g transform='matrix(0 1 1 0 0 0)'>"+spray+"</g>"+leaf(48,48,45,1)+"</svg>";
   const corner=(at,flip)=>{const x=el('span','','position:absolute;width:96px;height:96px;pointer-events:none;'+at+';transform:scale('+flip+');background:'+url(LACE)+' center/contain no-repeat');x.setAttribute('aria-hidden','true');return x};
-  const divider=()=>{const x=el('span','','display:block;height:18px;margin:6px 0;background:'+url("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='18' fill='none' stroke='#6f6888'><path d='M10 9H82M118 9h72M82 9c6-8 14-6 12 0s-10 4-6-1M118 9c-6-8-14-6-12 0s10 4 6-1M100 3l3 6-3 6-3-6z'/></svg>")+' center/contain no-repeat');x.setAttribute('aria-hidden','true');return x};
-  const lesson=d=>{const x=el('p','Lesson: '+d.lesson,"margin:6px 14px 0;font:600 18px/1.35 'Cormorant Garamond',Georgia,serif;color:#24202e");return x};
+  const divider=()=>{const x=el('span','','display:block;height:14px;margin:3px 0;background:'+url("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='18' fill='none' stroke='#6f6888'><path d='M10 9H82M118 9h72M82 9c6-8 14-6 12 0s-10 4-6-1M118 9c-6-8-14-6-12 0s10 4 6-1M100 3l3 6-3 6-3-6z'/></svg>")+' center/contain no-repeat');x.setAttribute('aria-hidden','true');return x};
+  const lesson=d=>{const x=el('p','Lesson: '+d.lesson,"margin:2px 10px 0;font:600 17px/1.3 'Cormorant Garamond',Georgia,serif;color:#24202e");return x};
   /* taken from the splash screen already in index.html */
   const LOGO=document.querySelector('#splash img')?.src||'apple-touch-icon.png';
   const logo=()=>{const i=el('img','','display:block;width:36px;height:36px;border-radius:50%;margin:0 auto 4px');i.src=LOGO;i.alt='AMA logo';return i};
@@ -95,12 +105,12 @@
     document.body.append(v);close.focus();
   }
   function card(title,load,key){
-    /* square, with everything in the middle, so a screenshot can be cropped into a DP */
-    const w=el('div'),c=el('article','','position:relative;display:flex;flex-direction:column;justify-content:center;aspect-ratio:1/1;border:1px solid #ddd6ea;border-radius:20px;padding:30px 32px 44px;margin-top:10px;text-align:center;color:#1f2937;'+PAINT);
+    /* only as tall as the verse, translation and lesson need */
+    const w=el('div'),c=el('article','','position:relative;display:flex;flex-direction:column;justify-content:center;border:1px solid #ddd6ea;border-radius:20px;padding:16px 22px 20px;margin-top:10px;text-align:center;color:#1f2937;'+PAINT);
     const msg=el('p','Loading…','font-size:13px');
     c.append(logo(),el('h3',title,"font:700 20px/1.2 'Cormorant Garamond',Georgia,serif;color:#0b3d2e"),msg);
     c.append(corner('top:0;left:0','1,1'),corner('top:0;right:0','-1,1'),corner('bottom:0;left:0','1,-1'),corner('bottom:0;right:0','-1,-1'));
-    c.querySelectorAll('span').forEach(x=>{x.style.width=x.style.height='72px'});
+    c.querySelectorAll('span').forEach(x=>{x.style.width=x.style.height='56px'});
     w.append(c);
     const show=d=>{msg.remove();
       c.append(arabic(d),english(d),source(d),divider(),lesson(d));
@@ -135,7 +145,7 @@
   const timer=setInterval(()=>{
     const q=document.querySelector('#home .q');if(!q)return;clearInterval(timer);
     const box=el('section','','width:100%;margin:12px 0');box.id='ama-daily';
-    box.append(card('Verses of the day',()=>passage(),'short1'));
+    box.append(card('Verses of the day',()=>passage(),'short2'));
     q.before(box);
     choose(box);
   },500);
