@@ -1,5 +1,5 @@
 /* Keep true ONLY if the new APK is in the download folder */
-(()=>{const FORCE_UPDATE=true,MIN_BUILD=6,GRACE_DAYS=0,C=window.Capacitor;
+(()=>{const FORCE_UPDATE=true,MIN_BUILD=7,GRACE_DAYS=0,C=window.Capacitor;
   if(!FORCE_UPDATE||!C?.isNativePlatform?.())return;
   const lock=()=>{let first=Date.now();
     try{first=+localStorage.getItem('ama_update_'+MIN_BUILD)||first;localStorage.setItem('ama_update_'+MIN_BUILD,first)}catch(e){}
